@@ -22,6 +22,7 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+// Buffer and validate JSON payloads with explicit 400/413 status codes.
 async function readJsonBody(req) {
   const chunks = [];
   let totalBytes = 0;
@@ -52,6 +53,7 @@ async function readJsonBody(req) {
   return parsed;
 }
 
+// Paths default to the local JSON files and can be overridden in tests.
 export function createApp({ jobsPath = DEFAULT_JOBS_PATH, savedPath = DEFAULT_SAVED_PATH } = {}) {
   return createServer(async (req, res) => {
     try {
@@ -72,10 +74,12 @@ export function createApp({ jobsPath = DEFAULT_JOBS_PATH, savedPath = DEFAULT_SA
           const status = result.code === "INVALID_ID" ? 400 : 404;
           return sendJson(res, status, { error: result.message });
         }
+        // Return 201 on first save and 200 if the job was already saved.
         return sendJson(res, result.alreadySaved ? 200 : 201, result.job);
       }
       if (req.method === "DELETE" && url.pathname.startsWith("/api/saved/")) {
         const rawId = url.pathname.slice("/api/saved/".length);
+        // Reject nested paths (e.g. /api/saved/a/b) and malformed percent encoding.
         if (rawId.includes("/")) {
           return sendJson(res, 404, { error: "Not found" });
         }

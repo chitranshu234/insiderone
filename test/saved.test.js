@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { loadJobs } from "../lib/jobs.js";
 import { listSavedJobs, loadSavedIds, removeSavedJob, saveJob } from "../lib/saved.js";
 
+// Isolate each test in its own temp directory so the workspace saved.json is never modified.
 async function withTempSavedPath(fn) {
   const dir = await mkdtemp(join(tmpdir(), "job-board-saved-"));
   const savedPath = join(dir, "saved.json");

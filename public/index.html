@@ -43,12 +43,14 @@
   </head>
   <body>
     <h1>Jobs</h1>
+    <!-- Search and available jobs list -->
     <input id="search" placeholder="Search by title, company or place" />
     <p id="status" class="status" role="status" aria-live="polite" hidden></p>
 
     <ul id="jobs"></ul>
     <p id="jobs-empty" class="empty" hidden>No matching jobs found.</p>
 
+    <!-- Saved jobs persisted on the server -->
     <section aria-labelledby="saved-heading">
       <h2 id="saved-heading">Saved jobs <span id="saved-count" class="count">(0)</span></h2>
       <p id="saved-empty" class="empty">No saved jobs yet.</p>

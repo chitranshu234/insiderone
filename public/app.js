@@ -1,3 +1,4 @@
+// Client script for searching jobs and syncing saved items with /api/saved.
 const jobsList = document.getElementById("jobs");
 const jobsEmpty = document.getElementById("jobs-empty");
 const savedList = document.getElementById("saved-jobs");
@@ -8,6 +9,7 @@ const statusBox = document.getElementById("status");
 
 let currentJobs = [];
 let savedJobs = [];
+// Tracks the latest search request so out-of-order responses don't overwrite newer results.
 let activeSearchSeq = 0;
 
 function showError(message) {
@@ -38,6 +40,7 @@ function createJobRow(job, buttonLabel, { disabled = false, onClick }) {
 
   const title = document.createElement("div");
   title.className = "job-title";
+  // Render via textContent so job fields never inject raw HTML.
   title.textContent = job.title;
 
   const meta = document.createElement("div");
@@ -51,6 +54,7 @@ function createJobRow(job, buttonLabel, { disabled = false, onClick }) {
   button.textContent = buttonLabel;
   button.disabled = disabled;
   button.addEventListener("click", async () => {
+    // Disable during the request to avoid duplicate clicks while waiting on the server.
     button.disabled = true;
     try {
       clearError();
@@ -130,6 +134,7 @@ search.addEventListener("input", () => {
   });
 });
 
+// Fetch jobs and saved items together before first render to avoid flashing empty states.
 async function init() {
   const seq = activeSearchSeq;
   const [jobs, saved] = await Promise.all([

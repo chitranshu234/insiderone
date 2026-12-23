@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { once } from "node:events";
 import { createApp } from "../server.js";
 
+// Bind port 0 so tests run without colliding on the default port 3000.
 async function withServer(savedPath, fn) {
   const server = createApp({ savedPath });
   server.listen(0, "127.0.0.1");
