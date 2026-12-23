@@ -5,18 +5,58 @@ import { pathToFileURL } from "node:url";
 import { loadJobs, searchJobs } from "./lib/jobs.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
+const DEFAULT_JOBS_PATH = new URL("./jobs.json", import.meta.url);
+const DEFAULT_SAVED_PATH = process.env.SAVED_FILE ?? new URL("./saved.json", import.meta.url);
+const MAX_BODY_BYTES = 64 * 1024;
+
+class RequestError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
 
 function sendJson(res, status, body) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(body));
 }
 
-export function createApp() {
+async function readJsonBody(req) {
+  const chunks = [];
+  let totalBytes = 0;
+
+  for await (const chunk of req) {
+    totalBytes += chunk.length;
+    if (totalBytes > MAX_BODY_BYTES) {
+      throw new RequestError(413, "Request body too large");
+    }
+    chunks.push(chunk);
+  }
+
+  const raw = Buffer.concat(chunks).toString("utf8").trim();
+  if (!raw) {
+    throw new RequestError(400, "Request body is required");
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new RequestError(400, "Invalid JSON body");
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new RequestError(400, "Request body must be a JSON object");
+  }
+  return parsed;
+}
+
+export function createApp({ jobsPath = DEFAULT_JOBS_PATH, savedPath = DEFAULT_SAVED_PATH } = {}) {
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
       if (req.method === "GET" && url.pathname === "/api/jobs") {
-        const jobs = await loadJobs();
+        const jobs = await loadJobs(jobsPath);
         return sendJson(res, 200, searchJobs(jobs, url.searchParams.get("q")));
       }
       if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/app.js")) {
@@ -28,6 +68,9 @@ export function createApp() {
       }
       sendJson(res, 404, { error: "Not found" });
     } catch (err) {
+      if (err instanceof RequestError) {
+        return sendJson(res, err.status, { error: err.message });
+      }
       console.error(err);
       sendJson(res, 500, { error: "Something went wrong" });
     }
