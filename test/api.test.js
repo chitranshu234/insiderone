@@ -118,6 +118,33 @@ test("API returns clear errors for unknown ids, missing ids, and invalid JSON", 
       const notSavedDelete = await fetch(`${baseUrl}/api/saved/j2`, { method: "DELETE" });
       assert.equal(notSavedDelete.status, 404);
       assert.ok((await notSavedDelete.json()).error);
+
+      const nonObjectBody = await fetch(`${baseUrl}/api/saved`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(["j1"]),
+      });
+      assert.equal(nonObjectBody.status, 400);
+
+      const invalidEncoding = await fetch(`${baseUrl}/api/saved/%ZZ`, { method: "DELETE" });
+      assert.equal(invalidEncoding.status, 400);
+    });
+  });
+});
+
+test("GET / and GET /app.js serve the frontend assets", async () => {
+  await withTempDir(async (savedPath) => {
+    await withServer(savedPath, async (baseUrl) => {
+      const htmlRes = await fetch(`${baseUrl}/`);
+      assert.equal(htmlRes.status, 200);
+      assert.match(htmlRes.headers.get("content-type"), /text\/html/);
+      const html = await htmlRes.text();
+      assert.match(html, /id="jobs"/);
+      assert.match(html, /id="saved-jobs"/);
+
+      const jsRes = await fetch(`${baseUrl}/app.js`);
+      assert.equal(jsRes.status, 200);
+      assert.match(jsRes.headers.get("content-type"), /text\/javascript/);
     });
   });
 });

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadJobs } from "../lib/jobs.js";
@@ -85,5 +85,14 @@ test("concurrent saveJob calls do not lose updates", async () => {
     ]);
     const ids = await loadSavedIds(savedPath);
     assert.deepEqual(ids, ["j1", "j2", "j3"]);
+  });
+});
+
+test("listSavedJobs ignores stale ids and deduplicates entries from file", async () => {
+  const jobs = await loadJobs();
+  await withTempSavedPath(async (savedPath) => {
+    await writeFile(savedPath, JSON.stringify(["j2", "stale-id", "j2", "j5"]), "utf8");
+    const saved = await listSavedJobs(jobs, savedPath);
+    assert.deepEqual(saved.map((j) => j.id), ["j2", "j5"]);
   });
 });
