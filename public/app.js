@@ -130,6 +130,20 @@ search.addEventListener("input", () => {
   });
 });
 
-Promise.all([loadJobs(), loadSaved()]).catch((err) => {
+async function init() {
+  const seq = activeSearchSeq;
+  const [jobs, saved] = await Promise.all([
+    requestJson("/api/jobs?q="),
+    requestJson("/api/saved"),
+  ]);
+  savedJobs = saved;
+  if (seq === activeSearchSeq) {
+    currentJobs = jobs;
+  }
+  renderSaved();
+  renderJobs();
+}
+
+init().catch((err) => {
   showError(err.message || "Could not load job board");
 });
