@@ -1,0 +1,4 @@
+node_modules/
+saved.json
+*.tmp
+.DS_Store
