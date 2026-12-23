@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { loadJobs, searchJobs } from "./lib/jobs.js";
+import { listSavedJobs, removeSavedJob, saveJob } from "./lib/saved.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DEFAULT_JOBS_PATH = new URL("./jobs.json", import.meta.url);
@@ -58,6 +59,39 @@ export function createApp({ jobsPath = DEFAULT_JOBS_PATH, savedPath = DEFAULT_SA
       if (req.method === "GET" && url.pathname === "/api/jobs") {
         const jobs = await loadJobs(jobsPath);
         return sendJson(res, 200, searchJobs(jobs, url.searchParams.get("q")));
+      }
+      if (req.method === "GET" && url.pathname === "/api/saved") {
+        const jobs = await loadJobs(jobsPath);
+        return sendJson(res, 200, await listSavedJobs(jobs, savedPath));
+      }
+      if (req.method === "POST" && url.pathname === "/api/saved") {
+        const body = await readJsonBody(req);
+        const jobs = await loadJobs(jobsPath);
+        const result = await saveJob(jobs, body.jobId, savedPath);
+        if (!result.ok) {
+          const status = result.code === "INVALID_ID" ? 400 : 404;
+          return sendJson(res, status, { error: result.message });
+        }
+        return sendJson(res, result.alreadySaved ? 200 : 201, result.job);
+      }
+      if (req.method === "DELETE" && url.pathname.startsWith("/api/saved/")) {
+        const rawId = url.pathname.slice("/api/saved/".length);
+        if (rawId.includes("/")) {
+          return sendJson(res, 404, { error: "Not found" });
+        }
+        let jobId;
+        try {
+          jobId = decodeURIComponent(rawId);
+        } catch {
+          throw new RequestError(400, "Invalid job id");
+        }
+        const jobs = await loadJobs(jobsPath);
+        const result = await removeSavedJob(jobs, jobId, savedPath);
+        if (!result.ok) {
+          const status = result.code === "INVALID_ID" ? 400 : 404;
+          return sendJson(res, status, { error: result.message });
+        }
+        return sendJson(res, 200, { removed: result.job.id });
       }
       if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/app.js")) {
         const file = url.pathname === "/" ? "index.html" : "app.js";
