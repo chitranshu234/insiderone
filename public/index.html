@@ -5,16 +5,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Job board</title>
     <style>
-      body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 640px; padding: 16px; }
-      li { border: 1px solid #ddd; border-radius: 8px; list-style: none; margin: 8px 0; padding: 12px; }
-      ul { padding: 0; }
-      input { font-size: 16px; padding: 8px; width: 100%; box-sizing: border-box; }
+      body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 720px; padding: 16px; color: #1f2937; }
+      h1, h2 { margin-bottom: 10px; }
+      h2 { margin-top: 28px; font-size: 1.25rem; }
+      input { font-size: 16px; padding: 8px 10px; width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 6px; }
+      ul { padding: 0; margin: 12px 0 0; }
+      li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        list-style: none;
+        margin: 8px 0;
+        padding: 12px;
+      }
+      .job-details { line-height: 1.4; }
+      .job-title { font-weight: 600; }
+      .job-meta { color: #4b5563; font-size: 0.95rem; }
+      button {
+        font: inherit;
+        font-size: 0.9rem;
+        padding: 6px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #f8fafc;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      button:hover:not(:disabled) { background: #e2e8f0; }
+      button:disabled { opacity: 0.65; cursor: default; }
+      .status { margin: 12px 0; padding: 10px 12px; border-radius: 6px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+      .empty { color: #6b7280; font-size: 0.95rem; }
+      .count { color: #6b7280; font-weight: 400; font-size: 0.95rem; }
     </style>
   </head>
   <body>
     <h1>Jobs</h1>
     <input id="search" placeholder="Search by title, company or place" />
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
     <ul id="jobs"></ul>
+    <p id="jobs-empty" class="empty" hidden>No matching jobs found.</p>
+
+    <section aria-labelledby="saved-heading">
+      <h2 id="saved-heading">Saved jobs <span id="saved-count" class="count">(0)</span></h2>
+      <p id="saved-empty" class="empty">No saved jobs yet.</p>
+      <ul id="saved-jobs"></ul>
+    </section>
+
     <script type="module" src="/app.js"></script>
   </body>
 </html>
